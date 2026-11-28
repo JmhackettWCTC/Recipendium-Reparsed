@@ -7,16 +7,14 @@
     var categoriesJson = System.Text.Json.JsonSerializer.Serialize(categories.Select(c => new { id = c.Id, name = c.Name }));
 }
 
-<form asp-action="Create" enctype="multipart/form-data">
-    <div id="app">
-        <recipe-form
-            categories-json='@Html.Raw(categoriesJson)'
-            is-create="true"
-            submit-label="Create Recipe"
-            submit-icon="add_circle"
-        ></recipe-form>
-    </div>
-</form>
+<div id="app">
+    <recipe-form
+        categories-json='@Html.Raw(categoriesJson)'
+        is-create="true"
+        submit-label="Create Recipe"
+        submit-icon="add_circle"
+    ></recipe-form>
+</div>
 
 @section Scripts {
     <script type="module">

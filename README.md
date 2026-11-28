@@ -4,6 +4,15 @@
 
 The application is deployed and available at: https://ff-web-jh1330.azurewebsites.net/
 
+## Recipe API
+
+| Method | Route | Access |
+| --- | --- | --- |
+| `GET` | `/api/recipes` | Public |
+| `GET` | `/api/recipes/{id}` | Public |
+| `POST` | `/api/recipes` | Admin only |
+| `DELETE` | `/api/recipes/{id}` | Admin only |
+
 ## Three Things Fixed and Implemented
 
 ### 1. Custom Front Door (Home Page)

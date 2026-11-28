@@ -89,7 +89,14 @@ public class RecipesApiController : ControllerBase
             ShortDescription = dto.ShortDescription,
             LongDescription = dto.LongDescription,
             Rating = dto.Rating,
-            Featured = dto.Featured
+            Featured = dto.Featured,
+            SubRecipes = dto.SubRecipes.Select(subRecipe => new SubRecipe
+            {
+                Name = subRecipe.Name,
+                Ingredients = subRecipe.Ingredients,
+                Instructions = subRecipe.Instructions,
+                Order = subRecipe.Order
+            }).ToList()
         };
 
         _context.Recipes.Add(recipe);

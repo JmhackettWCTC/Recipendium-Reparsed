@@ -12,6 +12,7 @@ public class CreateRecipeDto
     [StringLength(100, MinimumLength = 2, ErrorMessage = "Recipe name must be between 2 and 100 characters.")]
     public string Name { get; set; } = "";
 
+    [Range(1, int.MaxValue, ErrorMessage = "Category is required.")]
     public int CategoryId { get; set; }
 
     [Required(ErrorMessage = "Time is required.")]
@@ -41,4 +42,7 @@ public class CreateRecipeDto
     public double Rating { get; set; }
 
     public bool Featured { get; set; }
+
+    [Required]
+    public List<CreateSubRecipeDto> SubRecipes { get; set; } = new();
 }

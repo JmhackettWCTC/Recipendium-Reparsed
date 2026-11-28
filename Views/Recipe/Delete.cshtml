@@ -26,10 +26,74 @@
 </div>
 
 @* Delete Confirmation Form *@
-<form asp-action="Delete">
+<form asp-action="Delete" id="delete-recipe-form" data-recipe-id="@Model.Id">
     <input type="hidden" asp-for="Id" />
     <button type="submit" class="menacingBtn">Delete</button>
 </form>
+<p id="delete-error" class="text-danger" role="alert" hidden></p>
 
 @* Navigation Back Button *@
 <a class="back-btn" asp-action="Index">← Back to Recipes</a>
+
+@section Scripts {
+    <script>
+        const deleteForm = document.getElementById('delete-recipe-form');
+        const deleteError = document.getElementById('delete-error');
+        const deleteButton = deleteForm.querySelector('button[type="submit"]');
+
+        deleteForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            deleteError.hidden = true;
+            deleteError.textContent = '';
+            deleteButton.disabled = true;
+
+            try {
+                const response = await fetch(`/api/recipes/${deleteForm.dataset.recipeId}`, {
+                    method: 'DELETE',
+                    headers: { Accept: 'application/json' }
+                });
+
+                if (response.status === 204) {
+                    window.location.href = '/Recipe/Index';
+                    return;
+                }
+
+                let fallback = response.status === 401
+                    ? 'Sign in as an Admin to delete a recipe.'
+                    : response.status === 403
+                        ? 'Your account does not have permission to delete recipes.'
+                        : `Could not delete the recipe (HTTP ${response.status}).`;
+
+                if (response.redirected && /\/(?:Account\/Login|Account\/AccessDenied)\b/i.test(response.url)) {
+                    fallback = 'Sign in as an Admin to delete a recipe.';
+                    deleteError.textContent = fallback;
+                    deleteError.hidden = false;
+                    return;
+                }
+
+                const responseText = (await response.text()).trim();
+                if (responseText) {
+                    try {
+                        const payload = JSON.parse(responseText);
+                        const validationErrors = Object.values(payload.errors || {})
+                            .flat()
+                            .filter(message => typeof message === 'string' && message.trim());
+                        fallback = validationErrors.length
+                            ? validationErrors.join(' ')
+                            : payload.detail || payload.title || payload.message || fallback;
+                    } catch (error) {
+                        fallback = responseText.slice(0, 240);
+                    }
+                }
+
+                deleteError.textContent = fallback;
+                deleteError.hidden = false;
+            } catch (error) {
+                deleteError.textContent = 'Could not reach the recipe API. Please try again.';
+                deleteError.hidden = false;
+            } finally {
+                deleteButton.disabled = false;
+            }
+        });
+    </script>
+}

@@ -447,6 +447,7 @@ export default {
                     <q-separator />
 
                     <!-- Action Buttons -->
+                    <p v-if="submitError" class="text-negative q-px-md" role="alert">{{ submitError }}</p>
                     <q-card-actions align="between" class="q-pa-md">
                         <q-btn
                             color="primary"
@@ -454,6 +455,8 @@ export default {
                             :icon="submitIcon"
                             unelevated
                             size="lg"
+                            :loading="isSubmitting"
+                            :disable="isSubmitting"
                             @click="onSubmit"
                         />
                         <q-btn
@@ -503,7 +506,9 @@ export default {
             ingredientList: [],
             instructionList: [],
             imageFile: null,
-            subRecipeList: []
+            subRecipeList: [],
+            submitError: '',
+            isSubmitting: false
         };
     },
     computed: {
@@ -629,8 +634,89 @@ export default {
         removeSubInstruction(subIndex, instIndex) {
             this.subRecipeList[subIndex].instructionList.splice(instIndex, 1);
         },
-        onSubmit() {
-            // Find the parent Razor form and submit it
+        async errorMessageFromResponse(response, fallback) {
+            const responseText = (await response.text()).trim();
+            if (!responseText) {
+                return fallback;
+            }
+
+            try {
+                const payload = JSON.parse(responseText);
+                const validationErrors = Object.values(payload.errors || {})
+                    .flat()
+                    .filter(message => typeof message === 'string' && message.trim());
+
+                if (validationErrors.length) {
+                    return validationErrors.join(' ');
+                }
+
+                return payload.detail || payload.title || payload.message || fallback;
+            } catch (error) {
+                return responseText.slice(0, 240);
+            }
+        },
+        async onSubmit() {
+            if (this.isCreate) {
+                if (this.isSubmitting) {
+                    return;
+                }
+
+                this.submitError = '';
+                this.isSubmitting = true;
+
+                const recipe = {
+                    name: this.formData.name,
+                    categoryId: Number(this.formData.categoryId),
+                    time: String(this.formData.time ?? ''),
+                    servings: String(this.formData.servings ?? ''),
+                    ingredients: this.ingredientsString,
+                    instructions: this.instructionsString,
+                    image: '',
+                    shortDescription: this.formData.shortDescription,
+                    longDescription: this.formData.longDescription,
+                    rating: Number(this.formData.rating || 0),
+                    featured: Boolean(this.formData.featured),
+                    subRecipes: this.subRecipeList.map((subRecipe, index) => ({
+                        name: subRecipe.name,
+                        ingredients: (subRecipe.ingredientList || []).filter(value => value.trim() !== '').join('\n'),
+                        instructions: (subRecipe.instructionList || []).filter(value => value.trim() !== '').join('|'),
+                        order: index
+                    }))
+                };
+
+                try {
+                    const response = await fetch('/api/recipes', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                        body: JSON.stringify(recipe)
+                    });
+
+                    if (response.status === 201) {
+                        window.location.href = '/Recipe/Index';
+                        return;
+                    }
+
+                    if (response.redirected && /\/(?:Account\/Login|Account\/AccessDenied)\b/i.test(response.url)) {
+                        this.submitError = 'Sign in as an Admin to create a recipe.';
+                        return;
+                    }
+
+                    const fallback = response.status === 401
+                        ? 'Sign in as an Admin to create a recipe.'
+                        : response.status === 403
+                            ? 'Your account does not have permission to create recipes.'
+                            : `Recipe creation failed (HTTP ${response.status}).`;
+                    this.submitError = await this.errorMessageFromResponse(response, fallback);
+                } catch (error) {
+                    this.submitError = 'Could not reach the recipe API. Please try again.';
+                } finally {
+                    this.isSubmitting = false;
+                }
+
+                return;
+            }
+
+            // Find the parent Razor form and submit it for the edit flow.
             const form = this.$el.closest('form');
             if (form) {
                 form.submit();
