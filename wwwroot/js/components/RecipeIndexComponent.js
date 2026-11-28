@@ -81,7 +81,7 @@ export default {
 
             <div v-if="recipeCount > 0" class="row q-col-gutter-md">
                 <div v-for="recipe in recipes" :key="recipe.id" class="col-12 col-md-4 col-lg-3">
-                    <q-card class="recipe-card">
+                    <q-card class="recipe-card" :data-id="recipe.id">
                         <!-- Recipe Image -->
                         <q-img
                             v-if="recipe.image"
@@ -127,6 +127,17 @@ export default {
                         <q-separator />
 
                         <q-card-actions align="around">
+                            <q-btn
+                                flat
+                                dense
+                                color="primary"
+                                label="Show related"
+                                icon="list"
+                                class="show-related"
+                                :loading="relatedLoading[recipe.id]"
+                                :disable="relatedLoading[recipe.id]"
+                                @click="showRelated(recipe.id)"
+                            />
                             <a :href="'/Recipe/Details/' + recipe.id" class="q-btn q-btn--flat q-btn--dense">
                                 <q-icon name="visibility" size="sm" class="q-mr-xs" />
                                 Details
@@ -150,6 +161,24 @@ export default {
                                 @click="navigateTo('/Recipe/Delete/' + recipe.id)"
                             />
                         </q-card-actions>
+
+                        <q-card-section v-if="relatedExpanded[recipe.id]" class="related-recipes q-pt-none">
+                            <p v-if="relatedLoading[recipe.id]" class="text-caption">Loading related rows...</p>
+                            <p v-else-if="relatedErrors[recipe.id]" class="text-negative" role="alert">
+                                {{ relatedErrors[recipe.id] }}
+                            </p>
+                            <template v-else>
+                                <p class="text-subtitle2">Related rows</p>
+                                <ul v-if="relatedRows[recipe.id] && relatedRows[recipe.id].length" class="q-pl-md q-mb-none">
+                                    <li v-for="subRecipe in relatedRows[recipe.id]" :key="subRecipe.id">
+                                        <strong>{{ subRecipe.name }}</strong>
+                                        <span v-if="subRecipe.ingredients"> — {{ subRecipe.ingredients }}</span>
+                                        <span v-if="subRecipe.instructions"> — {{ subRecipe.instructions }}</span>
+                                    </li>
+                                </ul>
+                                <p v-else class="text-caption">No related rows found.</p>
+                            </template>
+                        </q-card-section>
                     </q-card>
                 </div>
             </div>
@@ -169,7 +198,11 @@ export default {
             selectedSort: 'nameAsc',
             searchQuery: '',
             searchTimeout: null,
-            addRecipeUrl: '/Recipe/Create'
+            addRecipeUrl: '/Recipe/Create',
+            relatedExpanded: {},
+            relatedRows: {},
+            relatedErrors: {},
+            relatedLoading: {}
         };
     },
     computed: {
@@ -220,6 +253,29 @@ export default {
     methods: {
         navigateTo(url) {
             window.location.href = url;
+        },
+        async showRelated(recipeId) {
+            this.relatedExpanded[recipeId] = true;
+            this.relatedErrors[recipeId] = '';
+            this.relatedLoading[recipeId] = true;
+
+            try {
+                const response = await fetch(`/api/recipes/${recipeId}`, {
+                    headers: { Accept: 'application/json' }
+                });
+
+                if (response.status !== 200) {
+                    this.relatedErrors[recipeId] = `Could not load related rows (HTTP ${response.status}).`;
+                    return;
+                }
+
+                const recipe = await response.json();
+                this.relatedRows[recipeId] = Array.isArray(recipe.subRecipes) ? recipe.subRecipes : [];
+            } catch (error) {
+                this.relatedErrors[recipeId] = 'Could not load related rows. Please try again.';
+            } finally {
+                this.relatedLoading[recipeId] = false;
+            }
         },
         onSearchDebounce() {
             if (this.searchTimeout) {
