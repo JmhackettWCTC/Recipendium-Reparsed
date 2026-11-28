@@ -13,6 +13,7 @@ namespace Recipendium_Reparsed.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/recipes")]
+[Route("api/Recipe")]
 public class RecipesApiController : ControllerBase
 {
     private readonly RecipeDbContext _context;

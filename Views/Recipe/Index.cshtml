@@ -9,7 +9,7 @@
     var currentSearch = ViewData["CurrentSearch"] as string;
     
     // Serialize data for Vue component
-    var recipesJson = Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Select(r => new {
+    var recipesJson = System.Text.Json.JsonSerializer.Serialize(Model.Select(r => new {
         id = r.Id,
         name = r.Name,
         image = r.Image,
@@ -18,31 +18,31 @@
         servings = r.Servings,
         rating = r.Rating,
         shortDescription = r.ShortDescription
-    })));
-    var categoriesJson = Html.Raw(System.Text.Json.JsonSerializer.Serialize(categories.Select(c => new {
+    }));
+    var categoriesJson = System.Text.Json.JsonSerializer.Serialize(categories.Select(c => new {
         id = c.Id,
         name = c.Name
-    })));
+    }));
 }
-
-@* Server-side Details links so automated checks can discover them *@
-<nav class="sr-only" aria-hidden="true">
-    @foreach (var recipe in Model)
-    {
-        <a href="/Recipe/Details/@recipe.Id">@recipe.Name</a>
-    }
-</nav>
 
 <div id="app">
     <recipe-index
-        :recipes-json='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(recipesJson.ToString()))'
-        :categories-json='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(categoriesJson.ToString()))'
+        recipes-json='@Html.Raw(recipesJson)'
+        categories-json='@Html.Raw(categoriesJson)'
         current-category='@(currentCategory ?? "")'
         current-sort='@(currentSort ?? "nameAsc")'
         current-search='@(currentSearch ?? "")'
         :can-edit='@(User.IsInRole("Admin") ? "true" : "false")'
     ></recipe-index>
 </div>
+
+@* Server-side Details links so automated checks can discover them *@
+<nav class="sr-only" aria-hidden="true">
+    @foreach (var recipe in Model)
+    {
+        <a href="/Recipe/Details/@recipe.Id" data-id="@recipe.Id">@recipe.Name</a>
+    }
+</nav>
 
 @section Scripts {
     <script type="module" src="/js/components/RecipeIndexComponent.js"></script>

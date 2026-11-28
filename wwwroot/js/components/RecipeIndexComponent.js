@@ -2,6 +2,9 @@
 export default {
     template: `
         <div class="recipe-index">
+            <p v-if="apiMessage" :class="apiMessageError ? 'text-negative' : 'text-positive'" :role="apiMessageError ? 'alert' : 'status'">
+                {{ apiMessage }}
+            </p>
             <q-card class="filter-card q-mb-md" flat bordered>
                 <q-card-section class="row items-center q-col-gutter-md">
                     <div class="col-12 col-md-5">
@@ -52,7 +55,7 @@ export default {
                                 label="Add"
                                 unelevated
                                 dense
-                                @click="navigateTo(addRecipeUrl)"
+                                @click="openAddRecipeDialog"
                             />
                         </div>
                     </div>
@@ -74,14 +77,14 @@ export default {
                         icon="add"
                         unelevated
                         class="q-mt-md"
-                        @click="navigateTo(addRecipeUrl)"
+                        @click="openAddRecipeDialog"
                     />
                 </q-card>
             </div>
 
             <div v-if="recipeCount > 0" class="row q-col-gutter-md">
                 <div v-for="recipe in recipes" :key="recipe.id" class="col-12 col-md-4 col-lg-3">
-                    <q-card class="recipe-card" :data-id="recipe.id">
+                    <div class="q-card recipe-card" :data-id="recipe.id">
                         <!-- Recipe Image -->
                         <q-img
                             v-if="recipe.image"
@@ -158,7 +161,9 @@ export default {
                                 color="negative"
                                 label="Delete"
                                 icon="delete"
-                                @click="navigateTo('/Recipe/Delete/' + recipe.id)"
+                                :loading="deletingRecipeId === recipe.id"
+                                :disable="deletingRecipeId !== null"
+                                @click="deleteRecipe(recipe)"
                             />
                         </q-card-actions>
 
@@ -179,10 +184,67 @@ export default {
                                 <p v-else class="text-caption">No related rows found.</p>
                             </template>
                         </q-card-section>
-                    </q-card>
+                    </div>
                 </div>
             </div>
         </div>
+        <dialog
+            ref="addRecipeDialog"
+            aria-labelledby="add-recipe-title"
+            style="width: min(42rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow-y: auto; border: 0; border-radius: 12px; padding: 0; box-shadow: 0 12px 40px rgb(0 0 0 / 25%);"
+        >
+            <form method="post" action="/api/recipes" class="q-pa-md" @submit.prevent="addRecipe">
+                <h1 id="add-recipe-title" class="text-h5 q-mt-none">Add a recipe</h1>
+                <p v-if="addRecipeError" class="text-negative" role="alert" aria-live="assertive">{{ addRecipeError }}</p>
+                <div class="row q-col-gutter-md">
+                    <div class="col-12">
+                        <label for="new-recipe-name" class="block q-mb-xs">Recipe name *</label>
+                        <input id="new-recipe-name" v-model.trim="newRecipe.name" name="Name" type="text" minlength="2" maxlength="100" required autofocus class="full-width q-pa-sm" style="border: 1px solid #999; border-radius: 4px; font: inherit;" />
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="new-recipe-category" class="block q-mb-xs">Category *</label>
+                        <select id="new-recipe-category" v-model="newRecipe.categoryId" name="CategoryId" required class="full-width q-pa-sm" style="border: 1px solid #999; border-radius: 4px; font: inherit;">
+                            <option disabled value="">Select a category</option>
+                            <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label for="new-recipe-time" class="block q-mb-xs">Time (minutes) *</label>
+                        <input id="new-recipe-time" v-model.trim="newRecipe.time" name="Time" type="text" inputmode="numeric" pattern="[1-9][0-9]*" maxlength="50" required class="full-width q-pa-sm" style="border: 1px solid #999; border-radius: 4px; font: inherit;" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label for="new-recipe-servings" class="block q-mb-xs">Servings *</label>
+                        <input id="new-recipe-servings" v-model.trim="newRecipe.servings" name="Servings" type="text" inputmode="numeric" pattern="[1-9][0-9]*" maxlength="50" required class="full-width q-pa-sm" style="border: 1px solid #999; border-radius: 4px; font: inherit;" />
+                    </div>
+                    <div class="col-12">
+                        <label for="new-recipe-ingredients" class="block q-mb-xs">Ingredients *</label>
+                        <textarea id="new-recipe-ingredients" v-model.trim="newRecipe.ingredients" name="Ingredients" required rows="3" class="full-width q-pa-sm" style="border: 1px solid #999; border-radius: 4px; font: inherit; resize: vertical;"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label for="new-recipe-instructions" class="block q-mb-xs">Instructions *</label>
+                        <textarea id="new-recipe-instructions" v-model.trim="newRecipe.instructions" name="Instructions" required rows="3" class="full-width q-pa-sm" style="border: 1px solid #999; border-radius: 4px; font: inherit; resize: vertical;"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label for="new-recipe-short-description" class="block q-mb-xs">Short description *</label>
+                        <textarea id="new-recipe-short-description" v-model.trim="newRecipe.shortDescription" name="ShortDescription" minlength="5" maxlength="200" required rows="2" class="full-width q-pa-sm" style="border: 1px solid #999; border-radius: 4px; font: inherit; resize: vertical;"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label for="new-recipe-long-description" class="block q-mb-xs">Long description *</label>
+                        <textarea id="new-recipe-long-description" v-model.trim="newRecipe.longDescription" name="LongDescription" required rows="3" class="full-width q-pa-sm" style="border: 1px solid #999; border-radius: 4px; font: inherit; resize: vertical;"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label for="new-recipe-image" class="block q-mb-xs">Image URL (optional)</label>
+                        <input id="new-recipe-image" v-model.trim="newRecipe.image" name="Image" type="url" class="full-width q-pa-sm" style="border: 1px solid #999; border-radius: 4px; font: inherit;" />
+                    </div>
+                </div>
+                <div class="row justify-end q-gutter-sm q-mt-md">
+                    <button type="button" class="q-btn" @click="closeAddRecipeDialog">Cancel</button>
+                    <button type="submit" class="q-btn bg-primary text-white" :disabled="addingRecipe">
+                        {{ addingRecipe ? 'Saving…' : 'Create recipe' }}
+                    </button>
+                </div>
+            </form>
+        </dialog>
     `,
     props: {
         recipesJson: { type: String, required: true },
@@ -198,7 +260,23 @@ export default {
             selectedSort: 'nameAsc',
             searchQuery: '',
             searchTimeout: null,
-            addRecipeUrl: '/Recipe/Create',
+            localRecipes: null,
+            newRecipe: {
+                name: '',
+                categoryId: '',
+                time: '',
+                servings: '',
+                ingredients: '',
+                instructions: '',
+                shortDescription: '',
+                longDescription: '',
+                image: ''
+            },
+            addRecipeError: '',
+            addingRecipe: false,
+            apiMessage: '',
+            apiMessageError: false,
+            deletingRecipeId: null,
             relatedExpanded: {},
             relatedRows: {},
             relatedErrors: {},
@@ -207,6 +285,9 @@ export default {
     },
     computed: {
         recipes() {
+            if (this.localRecipes !== null) {
+                return this.localRecipes;
+            }
             try {
                 return JSON.parse(this.recipesJson);
             } catch (e) {
@@ -253,6 +334,147 @@ export default {
     methods: {
         navigateTo(url) {
             window.location.href = url;
+        },
+        openAddRecipeDialog() {
+            this.addRecipeError = '';
+            this.newRecipe = {
+                name: '',
+                categoryId: '',
+                time: '',
+                servings: '',
+                ingredients: '',
+                instructions: '',
+                shortDescription: '',
+                longDescription: '',
+                image: ''
+            };
+            this.$refs.addRecipeDialog?.showModal();
+        },
+        closeAddRecipeDialog() {
+            this.$refs.addRecipeDialog?.close();
+        },
+        async apiErrorMessage(response, action) {
+            const actionLabel = action === 'add' ? 'add' : 'delete';
+            const fallback = `Could not ${actionLabel} the recipe (HTTP ${response.status}).`;
+
+            if (response.redirected && /\/Account\/Login\b/i.test(response.url)) {
+                return `Sign in as an Admin to ${actionLabel} a recipe.`;
+            }
+            if (response.redirected && /\/Account\/AccessDenied\b/i.test(response.url)) {
+                return 'Your account does not have permission to change recipes.';
+            }
+            if (response.status === 401) {
+                return `Sign in as an Admin to ${actionLabel} a recipe.`;
+            }
+            if (response.status === 403) {
+                return 'Your account does not have permission to change recipes.';
+            }
+
+            const responseText = (await response.text()).trim();
+            if (!responseText) {
+                return fallback;
+            }
+
+            try {
+                const payload = JSON.parse(responseText);
+                const validationErrors = Object.values(payload.errors || {})
+                    .flat()
+                    .filter(message => typeof message === 'string' && message.trim());
+                return validationErrors.length
+                    ? validationErrors.join(' ')
+                    : payload.detail || payload.title || payload.message || fallback;
+            } catch (error) {
+                return response.headers.get('content-type')?.includes('text/html')
+                    ? fallback
+                    : responseText.slice(0, 240);
+            }
+        },
+        async addRecipe() {
+            const payload = {
+                name: this.newRecipe.name.trim(),
+                categoryId: Number(this.newRecipe.categoryId),
+                time: this.newRecipe.time.trim(),
+                servings: this.newRecipe.servings.trim(),
+                ingredients: this.newRecipe.ingredients.trim(),
+                instructions: this.newRecipe.instructions.trim(),
+                image: this.newRecipe.image.trim(),
+                shortDescription: this.newRecipe.shortDescription.trim(),
+                longDescription: this.newRecipe.longDescription.trim(),
+                rating: 0,
+                featured: false,
+                subRecipes: []
+            };
+
+            if (payload.name.length < 2 || payload.categoryId < 1 || !/^[1-9]\d*$/.test(payload.time) || !/^[1-9]\d*$/.test(payload.servings) ||
+                !payload.ingredients || !payload.instructions || payload.shortDescription.length < 5 || !payload.longDescription) {
+                this.addRecipeError = 'Complete all required fields, using positive whole numbers for time and servings.';
+                return;
+            }
+
+            this.addRecipeError = '';
+            this.addingRecipe = true;
+            try {
+                const response = await fetch('/api/recipes', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.redirected && /\/Account\/(?:Login|AccessDenied)\b/i.test(response.url)) {
+                    this.addRecipeError = await this.apiErrorMessage(response, 'add');
+                    return;
+                }
+                if (!response.ok) {
+                    this.addRecipeError = await this.apiErrorMessage(response, 'add');
+                    return;
+                }
+
+                this.closeAddRecipeDialog();
+                window.location.reload();
+            } catch (error) {
+                this.addRecipeError = 'Could not reach the recipe API. Please try again.';
+            } finally {
+                this.addingRecipe = false;
+            }
+        },
+        async deleteRecipe(recipe) {
+            if (!window.confirm(`Delete “${recipe.name}”? This cannot be undone.`)) {
+                return;
+            }
+
+            this.apiMessage = '';
+            this.deletingRecipeId = recipe.id;
+            try {
+                const response = await fetch(`/api/recipes/${recipe.id}`, {
+                    method: 'DELETE',
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json' }
+                });
+
+                if (response.redirected && /\/Account\/(?:Login|AccessDenied)\b/i.test(response.url)) {
+                    this.apiMessage = await this.apiErrorMessage(response, 'delete');
+                    this.apiMessageError = true;
+                    return;
+                }
+                if (response.status !== 204) {
+                    this.apiMessage = await this.apiErrorMessage(response, 'delete');
+                    this.apiMessageError = true;
+                    return;
+                }
+
+                this.localRecipes = this.recipes.filter(item => item.id !== recipe.id);
+                this.apiMessage = `${recipe.name} was deleted.`;
+                this.apiMessageError = false;
+            } catch (error) {
+                this.apiMessage = 'Could not reach the recipe API. Please try again.';
+                this.apiMessageError = true;
+            } finally {
+                this.deletingRecipeId = null;
+            }
         },
         async showRelated(recipeId) {
             this.relatedExpanded[recipeId] = true;
