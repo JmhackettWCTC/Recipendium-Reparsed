@@ -27,10 +27,12 @@
     }));
 }
 
-<search>
-    <form asp-action="Index" method="get" class="q-mb-md">
-        <label for="recipe-search">Search recipes</label>
-        <input id="recipe-search" type="search" name="search" value="@currentSearch" placeholder="Name, ingredients, or description" />
+<search class="recipe-search">
+    <form asp-action="Index" method="get" class="recipe-search__form">
+        <div class="recipe-search__field">
+            <label for="recipe-search">Search recipes</label>
+            <input id="recipe-search" type="search" name="search" value="@currentSearch" placeholder="Name, ingredients, or description" />
+        </div>
         <input type="hidden" name="category" value="@currentCategory" />
         <input type="hidden" name="sort" value="@currentSort" />
         <button type="submit">Search</button>

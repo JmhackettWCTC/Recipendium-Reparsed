@@ -1,20 +1,20 @@
-// Modern color palette
-$color-dark: #2d2018;
-$color-dark-soft: #4a3728;
-$color-light: #faf9f7;
-$color-main: #ff9f1c;
-$color-main-soft: #ffb347;
-$color-link: #5a9e4b;
-$color-link-soft: #7bc46a;
-$color-background: #f5f4f0;
-$color-surface: #ffffff;
-$color-text: #2d2018;
-$color-text-muted: #7a6e65;
-$color-border: #e0dcd6;
-$color-danger: #e63946;
-$color-danger-soft: #ff6b6b;
-$color-success: #5a9e4b;
-$color-star: #f5a623;
+// Herb, paper, and tomato palette
+$color-dark: #243a30;
+$color-dark-soft: #385647;
+$color-light: #fbfaf6;
+$color-main: #b64e3d;
+$color-main-soft: #d2745b;
+$color-link: #46694f;
+$color-link-soft: #5d8065;
+$color-background: #f4f1e8;
+$color-surface: #fffdf8;
+$color-text: #29312c;
+$color-text-muted: #657068;
+$color-border: #ded9cc;
+$color-danger: #a9352c;
+$color-danger-soft: #d85248;
+$color-success: #436e4f;
+$color-star: #bf8731;
 
 // Layout
 $site-width: 1200px;
@@ -45,7 +45,8 @@ $radius-xl: 24px;
 $radius-circle: 50%;
 
 // Typography
-$font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+$font-family: 'Roboto', 'Segoe UI', system-ui, -apple-system, sans-serif;
+$font-family-display: Georgia, 'Times New Roman', serif;
 $font-size-xs: 0.75rem;
 $font-size-base: 1rem;
 $font-size-sm: 0.875rem;

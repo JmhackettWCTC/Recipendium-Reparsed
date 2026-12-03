@@ -33,7 +33,7 @@ nav.full > ul > li {
     flex: 1;
 }
 
-nav > ul > li > a {
+body > header nav > ul > li > a {
     padding: $space-sm $space-lg;
     display: block;
     text-decoration: none;
@@ -55,7 +55,7 @@ nav > ul > li > a {
 }
 
 // Active nav indicator
-nav > ul > li > a.active {
+body > header nav > ul > li > a.active {
     color: $color-light;
     background: rgba($color-main, 0.2);
 }
@@ -100,15 +100,19 @@ nav > ul > li > a.active {
         margin: $space-sm;
     }
 
-    nav > ul > li > a {
-        padding: $space-md $space-lg;
-        font-size: $font-size-base;
-        border-radius: $radius-md;
+    body > header .static-row {
+        align-items: stretch;
     }
 
-    nav > ul {
-        flex-direction: column;
-        gap: $space-xs;
+    body > header nav > ul {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+
+    body > header nav > ul > li > a {
+        padding: $space-sm $space-md;
+        border-radius: $radius-md;
     }
 }
 
@@ -145,6 +149,11 @@ nav > ul > li > a.active {
         color: $color-light;
         background: rgba($color-main, 0.2);
     }
+
+    &:focus-visible {
+        outline: 2px solid $color-main-soft;
+        outline-offset: 2px;
+    }
 }
 
 .nav-dropdown .dropdown-menu {
@@ -166,20 +175,40 @@ nav > ul > li > a.active {
         display: block;
     }
 
-    > li > a {
+    > li > a,
+    > li > .nav-signout-form > .btn-signout {
         display: block;
+        width: 100%;
         padding: $space-sm $space-lg;
         color: $color-dark;
         text-decoration: none;
         font-size: $font-size-sm;
         font-weight: 500;
         transition: all $transition-fast;
+        text-align: left;
 
         &:hover {
             background: rgba($color-main, 0.08);
             color: $color-main;
         }
+
+        &:focus-visible {
+            outline: 2px solid $color-link;
+            outline-offset: -2px;
+        }
     }
+}
+
+.nav-dropdown .nav-signout-form {
+    display: block;
+    margin: 0;
+}
+
+.nav-dropdown .btn-signout {
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font-family: $font-family;
 }
 
 // ==========================================
@@ -196,45 +225,6 @@ nav > ul > li > a.active {
     border-radius: $radius-xl;
     transition: all $transition-fast;
     letter-spacing: 0.01em;
-
-    &:hover {
-        color: $color-light;
-        background: rgba($color-light, 0.12);
-    }
-
-    &:active {
-        background: rgba($color-light, 0.08);
-    }
-}
-
-.nav-user {
-    padding: $space-sm $space-lg;
-    display: inline-block;
-    color: rgba($color-light, 0.85);
-    font-size: $font-size-sm;
-    font-weight: 500;
-    letter-spacing: 0.01em;
-}
-
-.nav-signout-form {
-    display: inline;
-    margin: 0;
-}
-
-.btn-signout {
-    padding: $space-sm $space-lg;
-    display: inline-block;
-    text-decoration: none;
-    color: rgba($color-light, 0.85);
-    font-size: $font-size-sm;
-    font-weight: 500;
-    border-radius: $radius-xl;
-    transition: all $transition-fast;
-    letter-spacing: 0.01em;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-family: $font-family;
 
     &:hover {
         color: $color-light;

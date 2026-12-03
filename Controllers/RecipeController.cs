@@ -10,7 +10,7 @@ namespace Recipendium_Reparsed.Controllers;
 /// <summary>
 /// Handles all recipe-related operations including listing, creating, editing, and deleting recipes.
 /// </summary>
-[Authorize(Roles = "Admin")]
+[Authorize]
 public class RecipeController : Controller
 {
     private readonly RecipeDbContext _context;
@@ -63,7 +63,7 @@ public class RecipeController : Controller
                 _ => query.OrderBy(r => r.Name)
             };
 
-            const int pageSize = 2;
+            const int pageSize = 4;
             page = Math.Max(1, page);
             var total = query.Count();
             var pageCount = (int)Math.Ceiling(total / (double)pageSize);
@@ -178,6 +178,7 @@ public class RecipeController : Controller
     /// Shows the edit recipe form with the existing recipe data.
     /// GET: /Recipe/Edit/5
     /// </summary>
+    [Authorize(Roles = "Admin")]
     [HttpGet]
     public IActionResult Edit(int id)
     {
@@ -243,6 +244,7 @@ public class RecipeController : Controller
     /// Processes the edit recipe form submission and updates the existing recipe.
     /// POST: /Recipe/Edit
     /// </summary>
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> Edit(Recipe recipe)
     {
@@ -280,6 +282,7 @@ public class RecipeController : Controller
     /// Shows the delete confirmation page for a specific recipe.
     /// GET: /Recipe/Delete/5
     /// </summary>
+    [Authorize(Roles = "Admin")]
     [HttpGet]
     public IActionResult Delete(int id)
     {
@@ -305,6 +308,7 @@ public class RecipeController : Controller
     /// Processes the delete recipe form submission and removes the recipe from the database.
     /// POST: /Recipe/Delete
     /// </summary>
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> Delete(Recipe recipe)
     {

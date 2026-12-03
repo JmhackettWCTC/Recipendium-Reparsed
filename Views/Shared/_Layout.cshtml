@@ -4,9 +4,9 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title>@ViewData["Title"] - Recipendium</title>
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
     <!-- Quasar Framework CSS -->
     <link href="https://cdn.jsdelivr.net/npm/quasar@2/dist/quasar.prod.css" rel="stylesheet"/>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
     <!-- Google Fonts for Quasar -->
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
@@ -22,17 +22,7 @@
                 <ul>
                     <li><a asp-area="" asp-controller="Home" asp-action="Index">Home</a></li>
                     <li><a asp-area="" asp-controller="Recipe" asp-action="Index">Recipes</a></li>
-                    @if (User.IsInRole("Admin"))
-                    {
-                        <li class="nav-dropdown">
-                            <button type="button" class="dropdown-toggle" aria-expanded="false">Add ▾</button>
-                            <ul class="dropdown-menu">
-                                <li><a asp-area="" asp-controller="Recipe" asp-action="Create">Add Recipe</a></li>
-                                <li><a asp-area="" asp-controller="Category" asp-action="Create">Add Category</a></li>
-                            </ul>
-                        </li>
-                    }
-                    <li><partial name="_LoginPartial" /></li>
+                    <partial name="_LoginPartial" />
                 </ul>
             </nav>
         </div>
