@@ -30,7 +30,7 @@ public class RecipeController : Controller
     /// GET: /Recipe/Index
     /// </summary>
     [AllowAnonymous]
-    public IActionResult Index(string? category, string? sort, string? search)
+    public IActionResult Index(string? category, string? sort, string? search, int page = 1)
     {
         try
         {
@@ -63,13 +63,22 @@ public class RecipeController : Controller
                 _ => query.OrderBy(r => r.Name)
             };
 
-            var recipes = query.ToList();
+            const int pageSize = 2;
+            page = Math.Max(1, page);
+            var total = query.Count();
+            var pageCount = (int)Math.Ceiling(total / (double)pageSize);
+            var recipes = page > pageCount
+                ? new List<Recipe>()
+                : ((IOrderedQueryable<Recipe>)query).ThenBy(r => r.Id)
+                    .Skip((page - 1) * pageSize).Take(pageSize).ToList();
 
             // Populate categories for filter dropdown
             ViewData["Categories"] = _context.Categories.ToList();
             ViewData["CurrentCategory"] = category;
             ViewData["CurrentSort"] = sort;
             ViewData["CurrentSearch"] = search;
+            ViewData["CurrentPage"] = page;
+            ViewData["PageCount"] = pageCount;
 
             return View(recipes);
         }

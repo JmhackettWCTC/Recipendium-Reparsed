@@ -7,6 +7,8 @@
     var currentCategory = ViewData["CurrentCategory"] as string;
     var currentSort = ViewData["CurrentSort"] as string ?? "nameAsc";
     var currentSearch = ViewData["CurrentSearch"] as string;
+    var currentPage = (int)ViewData["CurrentPage"]!;
+    var pageCount = (int)ViewData["PageCount"]!;
     
     // Serialize data for Vue component
     var recipesJson = System.Text.Json.JsonSerializer.Serialize(Model.Select(r => new {
@@ -25,6 +27,16 @@
     }));
 }
 
+<search>
+    <form asp-action="Index" method="get" class="q-mb-md">
+        <label for="recipe-search">Search recipes</label>
+        <input id="recipe-search" type="search" name="search" value="@currentSearch" placeholder="Name, ingredients, or description" />
+        <input type="hidden" name="category" value="@currentCategory" />
+        <input type="hidden" name="sort" value="@currentSort" />
+        <button type="submit">Search</button>
+    </form>
+</search>
+
 <div id="app">
     <recipe-index
         recipes-json='@Html.Raw(recipesJson)'
@@ -36,13 +48,29 @@
     ></recipe-index>
 </div>
 
-@* Server-side Details links so automated checks can discover them *@
-<nav class="sr-only" aria-hidden="true">
+<noscript>
+<nav aria-label="Recipes">
     @foreach (var recipe in Model)
     {
         <a href="/Recipe/Details/@recipe.Id" data-id="@recipe.Id">@recipe.Name</a>
     }
 </nav>
+</noscript>
+
+@if (pageCount > 1)
+{
+    <nav aria-label="Recipe pages" class="q-mt-md">
+        @if (currentPage > 1)
+        {
+            <a asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-search="@currentSearch" asp-route-category="@currentCategory" asp-route-sort="@currentSort">Previous</a>
+        }
+        <span>Page @currentPage of @pageCount</span>
+        @if (currentPage < pageCount)
+        {
+            <a asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-search="@currentSearch" asp-route-category="@currentCategory" asp-route-sort="@currentSort">Next</a>
+        }
+    </nav>
+}
 
 @section Scripts {
     <script type="module" src="/js/components/RecipeIndexComponent.js"></script>

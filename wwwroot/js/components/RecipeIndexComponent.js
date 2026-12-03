@@ -7,21 +7,6 @@ export default {
             </p>
             <q-card class="filter-card q-mb-md" flat bordered>
                 <q-card-section class="row items-center q-col-gutter-md">
-                    <div class="col-12 col-md-5">
-                        <q-input
-                            v-model="searchQuery"
-                            label="Search recipes..."
-                            outlined
-                            dense
-                            clearable
-                            placeholder="Search by name, ingredients, description"
-                            @update:model-value="onSearchDebounce"
-                        >
-                            <template v-slot:prepend>
-                                <q-icon name="search" />
-                            </template>
-                        </q-input>
-                    </div>
                     <div class="col-6 col-md-3">
                         <q-select
                             v-model="selectedCategory"
@@ -259,7 +244,6 @@ export default {
             selectedCategory: null,
             selectedSort: 'nameAsc',
             searchQuery: '',
-            searchTimeout: null,
             localRecipes: null,
             newRecipe: {
                 name: '',
@@ -498,14 +482,6 @@ export default {
             } finally {
                 this.relatedLoading[recipeId] = false;
             }
-        },
-        onSearchDebounce() {
-            if (this.searchTimeout) {
-                clearTimeout(this.searchTimeout);
-            }
-            this.searchTimeout = setTimeout(() => {
-                this.applyFilters();
-            }, 300);
         },
         onFilterChange() {
             this.applyFilters();
