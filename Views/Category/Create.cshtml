@@ -10,8 +10,8 @@
 <form asp-action="Create">
     <div id="app">
         <category-form
-            :recipes-json='@Html.Raw(recipesJson)'
-            is-create="true"
+            :recipes-json='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(recipesJson))'
+            :is-create="true"
             submit-label="Create Category"
             submit-icon="add_circle"
         ></category-form>

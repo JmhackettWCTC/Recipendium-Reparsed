@@ -173,17 +173,18 @@ public class CategoryController : Controller
     /// GET: /Category/Delete/5
     /// </summary>
     [HttpGet]
-    public IActionResult Delete(int id)
+    public IActionResult Delete(int id, bool returnToAdmin = false)
     {
         try
         {
-            var category = _context.Categories.FirstOrDefault(c => c.Id == id);
+            var category = _context.Categories.Include(c => c.Recipes).FirstOrDefault(c => c.Id == id);
 
             if (category == null)
             {
                 return NotFound();
             }
 
+            ViewData["ReturnToAdmin"] = returnToAdmin;
             return View(category);
         }
         catch (Exception ex)
@@ -198,7 +199,8 @@ public class CategoryController : Controller
     /// POST: /Category/Delete
     /// </summary>
     [HttpPost]
-    public async Task<IActionResult> Delete(Category category)
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(Category category, bool returnToAdmin = false)
     {
         try
         {
@@ -210,7 +212,9 @@ public class CategoryController : Controller
 
             _context.Categories.Remove(existing);
             await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            return returnToAdmin
+                ? RedirectToAction("Index", "Admin")
+                : RedirectToAction(nameof(Index));
         }
         catch (Exception ex)
         {

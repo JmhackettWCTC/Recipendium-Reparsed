@@ -65,17 +65,29 @@ public class RecipesApiController : ControllerBase
 
     /// <summary>
     /// Creates a new recipe from the request body.
-    /// Requires Admin role. Returns 401 when signed out, 403 without Admin role.
+    /// Requires a signed-in non-admin user.
     /// POST: /api/recipes
     /// </summary>
     [HttpPost]
-    [Authorize(Roles = "Admin")]
+    [Authorize]
     public async Task<ActionResult<RecipeDto>> Post([FromBody] CreateRecipeDto dto)
     {
+        if (User.IsInRole("Admin"))
+        {
+            return Forbid();
+        }
 
         if (!ModelState.IsValid)
         {
             return BadRequest(ModelState);
+        }
+
+        if (!await _context.Categories.AnyAsync(category => category.Id == dto.CategoryId))
+        {
+            return BadRequest(new ValidationProblemDetails(new Dictionary<string, string[]>
+            {
+                [nameof(dto.CategoryId)] = ["The selected category does not exist."]
+            }));
         }
 
         var recipe = new Recipe
@@ -102,6 +114,7 @@ public class RecipesApiController : ControllerBase
 
         _context.Recipes.Add(recipe);
         await _context.SaveChangesAsync();
+        await _context.Entry(recipe).Reference(item => item.Category).LoadAsync();
 
         var createdDto = MapToDto(recipe);
         return CreatedAtAction(nameof(GetById), new { id = recipe.Id }, createdDto);

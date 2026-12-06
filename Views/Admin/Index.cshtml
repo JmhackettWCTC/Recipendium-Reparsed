@@ -1,0 +1,82 @@
+@model Recipendium_Reparsed.Models.AdminDashboardViewModel
+
+@{
+    ViewData["Title"] = "Admin panel";
+}
+
+<header class="admin-dashboard__header">
+    <div>
+        <h1>Admin panel</h1>
+        <p>Manage recipes and categories.</p>
+    </div>
+    <a asp-controller="Category" asp-action="Create" class="admin-dashboard__create">Create category</a>
+</header>
+
+<div class="admin-dashboard__summary">
+    <dl>
+        <div>
+            <dt>Recipes</dt>
+            <dd>@Model.Recipes.Count</dd>
+        </div>
+        <div>
+            <dt>Categories</dt>
+            <dd>@Model.Categories.Count</dd>
+        </div>
+    </dl>
+</div>
+
+<div class="admin-dashboard__columns">
+    <section class="admin-dashboard__section" aria-labelledby="admin-recipes-heading">
+        <header class="admin-dashboard__section-header">
+            <h2 id="admin-recipes-heading">Recipes</h2>
+            <span>@Model.Recipes.Count total</span>
+        </header>
+        @if (Model.Recipes.Count == 0)
+        {
+            <p class="admin-dashboard__empty">No recipes to manage.</p>
+        }
+        else
+        {
+            <ul class="admin-dashboard__list">
+                @foreach (var recipe in Model.Recipes)
+                {
+                    <li class="admin-dashboard__item">
+                        <div>
+                            <span class="admin-dashboard__name">@recipe.Name</span>
+                            <span class="admin-dashboard__meta">@(recipe.Category?.Name ?? "Uncategorized")</span>
+                        </div>
+                        <a asp-controller="Recipe" asp-action="Delete" asp-route-id="@recipe.Id" asp-route-returnToAdmin="true"
+                           class="admin-dashboard__delete" aria-label="Delete recipe @recipe.Name">Delete</a>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="admin-dashboard__section" aria-labelledby="admin-categories-heading">
+        <header class="admin-dashboard__section-header">
+            <h2 id="admin-categories-heading">Categories</h2>
+            <span>@Model.Categories.Count total</span>
+        </header>
+        @if (Model.Categories.Count == 0)
+        {
+            <p class="admin-dashboard__empty">No categories to manage.</p>
+        }
+        else
+        {
+            <ul class="admin-dashboard__list">
+                @foreach (var category in Model.Categories)
+                {
+                    <li class="admin-dashboard__item">
+                        <div>
+                            <span class="admin-dashboard__name">@category.Name</span>
+                            <span class="admin-dashboard__meta">@category.Recipes.Count recipe@(category.Recipes.Count == 1 ? "" : "s")</span>
+                        </div>
+                        <a asp-controller="Category" asp-action="Delete" asp-route-id="@category.Id" asp-route-returnToAdmin="true"
+                           class="admin-dashboard__delete" aria-label="Delete category @category.Name">Delete</a>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

@@ -4,10 +4,12 @@ export default {
         <div class="category-form-container">
             <q-card class="form-card" flat bordered>
                 <!-- Hidden inputs for ASP.NET model binding -->
+                <input type="hidden" name="Id" v-model="formData.id" />
                 <input type="hidden" name="Name" :value="formData.name" />
                 <input type="hidden" name="Description" :value="formData.description" />
                 <input type="hidden" name="Slug" :value="formData.slug" />
                 <input type="hidden" name="Image" :value="formData.image" />
+                <input v-for="recipeId in selectedRecipes" :key="recipeId" type="hidden" name="selectedRecipes" :value="recipeId" />
 
                 <q-card-section>
                     <div class="row q-col-gutter-md">
@@ -132,6 +134,7 @@ export default {
     data() {
         return {
             formData: {
+                id: 0,
                 name: '',
                 description: '',
                 slug: '',
@@ -157,6 +160,7 @@ export default {
             try {
                 const category = JSON.parse(this.categoryJson);
                 this.formData = {
+                    id: category.id || 0,
                     name: category.name || '',
                     description: category.description || '',
                     slug: category.slug || '',

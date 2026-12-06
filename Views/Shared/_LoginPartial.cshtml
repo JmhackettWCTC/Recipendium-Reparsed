@@ -13,10 +13,14 @@
             @displayName <span aria-hidden="true">▾</span>
         </button>
         <ul id="account-menu" class="dropdown-menu">
-            <li><a asp-area="" asp-controller="Recipe" asp-action="Create">Create Recipe</a></li>
             @if (User.IsInRole("Admin"))
             {
+                <li><a asp-area="" asp-controller="Admin" asp-action="Index">Admin panel</a></li>
                 <li><a asp-area="" asp-controller="Category" asp-action="Create">Create Category</a></li>
+            }
+            else
+            {
+                <li><a asp-area="" asp-controller="Recipe" asp-action="Create">Create Recipe</a></li>
             }
             <li>
                 <form asp-action="Logout" asp-controller="Account" method="post" class="nav-signout-form">

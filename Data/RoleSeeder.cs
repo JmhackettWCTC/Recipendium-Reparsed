@@ -21,7 +21,8 @@ public static class RoleSeeder
         // 1. Create the Admin role if it doesn't exist
         if (!await roleManager.RoleExistsAsync("Admin"))
         {
-            await roleManager.CreateAsync(new IdentityRole("Admin"));
+            var result = await roleManager.CreateAsync(new IdentityRole("Admin"));
+            EnsureSucceeded(result, "create the Admin role");
         }
 
         // 2. Read the admin email from configuration
@@ -41,7 +42,17 @@ public static class RoleSeeder
         // 4. Add the user to the Admin role if not already in it
         if (!await userManager.IsInRoleAsync(user, "Admin"))
         {
-            await userManager.AddToRoleAsync(user, "Admin");
+            var result = await userManager.AddToRoleAsync(user, "Admin");
+            EnsureSucceeded(result, $"assign {adminEmail} to the Admin role");
+        }
+    }
+
+    private static void EnsureSucceeded(IdentityResult result, string operation)
+    {
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"Could not {operation}: {string.Join("; ", result.Errors.Select(error => $"{error.Code}: {error.Description}"))}");
         }
     }
 }

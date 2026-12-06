@@ -4,13 +4,30 @@
 
 The application is deployed and available at: https://ff-web-jh1330.azurewebsites.net/
 
+## Database startup
+
+The application applies EF Core migrations at startup. Configure `ConnectionStrings:DefaultConnection` using user secrets or an environment variable; do not commit credentials. If startup reports that `Category` already exists, the selected database has an existing schema but EF does not have the corresponding migration history. Do not delete the database or blindly mark migrations as applied.
+
+For a fresh local database, point `ConnectionStrings__DefaultConnection` to a **different, empty** SQL Server database and restart the application. This creates a new schema but does not copy existing recipes or users.
+
+To retain an existing database, back it up and stop all application instances first. Compare its schema with `Migrations/20261107004030_InitialCreate.cs`, including all three tables, columns, types, nullability, identity settings, keys, foreign keys, indexes and defaults. If it differs, reconcile the schema deliberately before proceeding. Also inspect `Migrations/20261107004038_AddIdentity.cs`: existing or partially existing Identity tables must be reconciled separately, or the next migration can fail as well.
+
+Only after confirming that the **entire** initial schema matches, connect to the correct database and record the initial migration in `dbo.__EFMigrationsHistory` (the failed startup normally creates this table):
+
+```sql
+INSERT INTO dbo.__EFMigrationsHistory (MigrationId, ProductVersion)
+VALUES (N'20261107004030_InitialCreate', N'10.0.14');
+```
+
+Check that this row is not already present before inserting it. Restart the application so EF can apply the remaining migrations. If Identity tables already exist, do not mark `AddIdentity` as applied unless its entire schema has also been verified against that migration; seek a database-specific reconciliation if it does not match. Baseline only migrations whose full effects are already present.
+
 ## Recipe API
 
 | Method | Route | Access |
 | --- | --- | --- |
 | `GET` | `/api/recipes` | Public |
 | `GET` | `/api/recipes/{id}` | Public |
-| `POST` | `/api/recipes` | Admin only |
+| `POST` | `/api/recipes` | Authenticated non-Admin users |
 | `DELETE` | `/api/recipes/{id}` | Admin only |
 
 ## Three Things Fixed and Implemented

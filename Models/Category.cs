@@ -23,6 +23,7 @@ public class Category
     /// <summary>
     /// URL or path to the category's default image.
     /// </summary>
+    [DisplayFormat(ConvertEmptyStringToNull = false)]
     public string Image { get; set; } = "";
 
     /// <summary>

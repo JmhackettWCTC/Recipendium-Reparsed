@@ -1,5 +1,8 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Recipendium_Reparsed.Data;
 using Recipendium_Reparsed.Models;
 
@@ -14,75 +17,44 @@ builder.Services.AddDbContext<RecipeDbContext>(options =>
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddEntityFrameworkStores<RecipeDbContext>()
     .AddDefaultTokenProviders();
+builder.Services.AddTransient<IClaimsTransformation, DatabaseRoleClaimsTransformation>();
 
 
 var app = builder.Build();
 
-// Seed Admin role and assign it to the configured email
-using (var seederScope = app.Services.CreateScope())
-{
-    await RoleSeeder.SeedAsync(seederScope.ServiceProvider, builder.Configuration);
-}
-
-// Ensure database is ready
+// Apply database migrations before using Identity or application tables.
+var migrationsApplied = false;
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
     try
     {
-        // Ensure CategoryID column exists on Recipe table
-        if (db.Database.ExecuteSqlRaw("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('Recipe') AND name = 'CategoryID'") == 0)
-        {
-            db.Database.ExecuteSqlRaw(@"
-                IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Recipe') AND name = 'CategoryID')
-                BEGIN
-                    ALTER TABLE Recipe ADD CategoryID INT NOT NULL DEFAULT 1
-                END");
-        }
-
-        // Ensure Description and Slug columns exist on Category table
-        db.Database.ExecuteSqlRaw(@"
-            IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Category') AND name = 'Description')
-            BEGIN
-                ALTER TABLE Category ADD Description NVARCHAR(200) NULL
-            END");
-
-        db.Database.ExecuteSqlRaw(@"
-            IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Category') AND name = 'Slug')
-            BEGIN
-                ALTER TABLE Category ADD Slug NVARCHAR(50) NULL
-            END");
-
-        // Update any NULL values to empty strings
-        db.Database.ExecuteSqlRaw("UPDATE Category SET Description = '' WHERE Description IS NULL");
-        db.Database.ExecuteSqlRaw("UPDATE Category SET Slug = '' WHERE Slug IS NULL");
-
-        // Ensure Featured column exists on Recipe table
-        db.Database.ExecuteSqlRaw(@"
-            IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Recipe') AND name = 'Featured')
-            BEGIN
-                ALTER TABLE Recipe ADD Featured BIT NOT NULL DEFAULT 0
-            END");
-
-        // Ensure SubRecipe table exists
-        db.Database.ExecuteSqlRaw(@"
-            IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'SubRecipe')
-            BEGIN
-                CREATE TABLE SubRecipe (
-                    Id INT IDENTITY(1,1) PRIMARY KEY,
-                    RecipeID INT NOT NULL,
-                    Name NVARCHAR(100) NOT NULL,
-                    Ingredients NVARCHAR(MAX) NOT NULL,
-                    Instructions NVARCHAR(MAX) NOT NULL,
-                    [Order] INT NOT NULL,
-                    CONSTRAINT FK_SubRecipe_Recipe_RecipeID FOREIGN KEY (RecipeID) REFERENCES Recipe(Id) ON DELETE CASCADE
-                )
-                CREATE INDEX IX_SubRecipe_RecipeID ON SubRecipe(RecipeID)
-            END");
+        await db.Database.MigrateAsync();
+        migrationsApplied = true;
     }
-    catch
+    catch (SqlException exception) when (exception.Number == 2714)
     {
-        // Ignore migration errors
+        app.Logger.LogCritical(exception,
+            "Database migrations failed because an object already exists. The database schema and migration history may be out of sync. See the database startup section in README.md before baselining or using a new database.");
+    }
+    catch (Exception exception)
+    {
+        app.Logger.LogCritical(exception, "Database migrations failed during application startup.");
+    }
+}
+
+// Seed Admin role and assign it to the configured email after migrations succeed.
+if (migrationsApplied)
+{
+    using var scope = app.Services.CreateScope();
+    try
+    {
+        await RoleSeeder.SeedAsync(scope.ServiceProvider, builder.Configuration);
+    }
+    catch (Exception exception)
+    {
+        app.Logger.LogCritical(exception, "Identity role seeding failed during application startup.");
+        throw;
     }
 }
 
@@ -107,6 +79,11 @@ app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api"), appBuil
     appBuilder.UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}");
 });
 
+app.UseWhen(context => context.Request.Path.StartsWithSegments("/api"), apiBuilder =>
+{
+    apiBuilder.UseStatusCodePages("application/problem+json", "{{\"title\":\"Request failed\",\"status\":{0}}}");
+});
+
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
@@ -127,3 +104,5 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 app.Run();
+
+public partial class Program { }

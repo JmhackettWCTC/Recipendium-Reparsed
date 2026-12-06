@@ -5,6 +5,7 @@ export default {
         <div class="recipe-form-container">
             <q-card class="form-card" flat bordered>
                 <!-- Hidden inputs for ASP.NET model binding -->
+                <input v-if="!isCreate" type="hidden" name="Id" v-model="formData.id" />
                 <input type="hidden" name="Name" v-model="formData.name" />
                 <input type="hidden" name="CategoryId" v-model="formData.categoryId" />
                 <input type="hidden" name="Time" v-model="formData.time" />
@@ -494,6 +495,7 @@ export default {
     data() {
         return {
             formData: {
+                id: 0,
                 name: '',
                 categoryId: '',
                 time: null,
@@ -548,13 +550,14 @@ export default {
             try {
                 const recipe = JSON.parse(this.recipeJson);
                 this.formData = {
+                    id: recipe.id || 0,
                     name: recipe.name || '',
                     categoryId: recipe.categoryId ? recipe.categoryId.toString() : '',
                     time: recipe.time || null,
                     servings: recipe.servings || null,
                     shortDescription: recipe.shortDescription || '',
                     longDescription: recipe.longDescription || '',
-                    rating: recipe.rating || null,
+                    rating: recipe.rating ?? null,
                     featured: recipe.featured || false
                 };
                 // Parse ingredients - support both newline and pipe separators
@@ -696,13 +699,17 @@ export default {
                         return;
                     }
 
-                    if (response.redirected && /\/(?:Account\/Login|Account\/AccessDenied)\b/i.test(response.url)) {
-                        this.submitError = 'Sign in as an Admin to create a recipe.';
+                    if (response.redirected && /\/Account\/Login\b/i.test(response.url)) {
+                        this.submitError = 'Sign in to create a recipe.';
+                        return;
+                    }
+                    if (response.redirected && /\/Account\/AccessDenied\b/i.test(response.url)) {
+                        this.submitError = 'Your account does not have permission to create recipes.';
                         return;
                     }
 
                     const fallback = response.status === 401
-                        ? 'Sign in as an Admin to create a recipe.'
+                        ? 'Sign in to create a recipe.'
                         : response.status === 403
                             ? 'Your account does not have permission to create recipes.'
                             : `Recipe creation failed (HTTP ${response.status}).`;

@@ -15,8 +15,8 @@
 <form asp-action="Edit">
     <div id="app">
         <category-form
-            :category-json='@Html.Raw(categoryJson)'
-            is-create="false"
+            :category-json='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(categoryJson))'
+            :is-create="false"
             submit-label="Save Changes"
             submit-icon="save"
         ></category-form>

@@ -121,6 +121,11 @@ public class RecipeController : Controller
     [HttpGet]
     public IActionResult Create()
     {
+        if (User.IsInRole("Admin"))
+        {
+            return Forbid();
+        }
+
         ViewData["Categories"] = _context.Categories.ToList();
         return View();
     }
@@ -149,6 +154,11 @@ public class RecipeController : Controller
     [HttpPost]
     public IActionResult Create(Recipe recipe)
     {
+        if (User.IsInRole("Admin"))
+        {
+            return Forbid();
+        }
+
         if (!ModelState.IsValid)
         {
             ViewData["Categories"] = _context.Categories.ToList();
@@ -220,11 +230,11 @@ public class RecipeController : Controller
             
             var ingredientsKey = $"SubRecipes[{index}].Ingredients";
             var ingredientsValues = Request.Form[ingredientsKey];
-            var ingredientsVal = ingredientsValues.Count > 0 ? ingredientsValues[0] : "";
-            
+            var ingredientsVal = ingredientsValues.Count > 0 ? ingredientsValues[0] ?? "" : "";
+
             var instructionsKey = $"SubRecipes[{index}].Instructions";
             var instructionsValues = Request.Form[instructionsKey];
-            var instructionsVal = instructionsValues.Count > 0 ? instructionsValues[0] : "";
+            var instructionsVal = instructionsValues.Count > 0 ? instructionsValues[0] ?? "" : "";
             
             subRecipes.Add(new SubRecipe
             {
@@ -256,13 +266,14 @@ public class RecipeController : Controller
 
         try
         {
+            var newSubRecipes = ParseSubRecipes(recipe.Id);
+            recipe.SubRecipes.Clear();
             _context.Recipes.Update(recipe);
             
             // Update sub-recipes: remove old ones and add new ones
             var existingSubRecipes = _context.SubRecipes.Where(s => s.RecipeId == recipe.Id).ToList();
             _context.SubRecipes.RemoveRange(existingSubRecipes);
             
-            var newSubRecipes = ParseSubRecipes(recipe.Id);
             if (newSubRecipes.Count > 0)
             {
                 _context.SubRecipes.AddRange(newSubRecipes);
@@ -284,7 +295,7 @@ public class RecipeController : Controller
     /// </summary>
     [Authorize(Roles = "Admin")]
     [HttpGet]
-    public IActionResult Delete(int id)
+    public IActionResult Delete(int id, bool returnToAdmin = false)
     {
         try
         {
@@ -295,6 +306,7 @@ public class RecipeController : Controller
                 return NotFound();
             }
 
+            ViewData["ReturnToAdmin"] = returnToAdmin;
             return View(recipe);
         }
         catch (Exception ex)
@@ -310,7 +322,8 @@ public class RecipeController : Controller
     /// </summary>
     [Authorize(Roles = "Admin")]
     [HttpPost]
-    public async Task<IActionResult> Delete(Recipe recipe)
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(Recipe recipe, bool returnToAdmin = false)
     {
         try
         {
@@ -322,7 +335,9 @@ public class RecipeController : Controller
 
             _context.Recipes.Remove(existing);
             await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            return returnToAdmin
+                ? RedirectToAction("Index", "Admin")
+                : RedirectToAction(nameof(Index));
         }
         catch (Exception ex)
         {

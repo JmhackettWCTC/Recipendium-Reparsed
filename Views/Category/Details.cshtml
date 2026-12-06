@@ -1,0 +1,34 @@
+@model Recipendium_Reparsed.Models.Category
+
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<header>
+    <h1>@Model.Name</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        <p>@Model.Description</p>
+    }
+</header>
+
+<section>
+    <h2>Recipes</h2>
+    @if (Model.Recipes.Count > 0)
+    {
+        <ul>
+            @foreach (var recipe in Model.Recipes.OrderBy(recipe => recipe.Name))
+            {
+                <li>
+                    <a asp-controller="Recipe" asp-action="Details" asp-route-id="@recipe.Id">@recipe.Name</a>
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p>No recipes in this category yet.</p>
+    }
+</section>
+
+<a asp-action="Index">Back to Categories</a>

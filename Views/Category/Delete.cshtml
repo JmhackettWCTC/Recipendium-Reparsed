@@ -3,6 +3,7 @@
 
 @{
     ViewData["Title"] = "Delete Category";
+    var returnToAdmin = ViewData["ReturnToAdmin"] is true;
 }
 
 <header>
@@ -10,7 +11,11 @@
 </header>
 
 <section>
-    <h3>Are you sure you want to delete this?</h3>
+    <h3>Are you sure you want to delete this category?</h3>
+    @if (Model.Recipes.Count > 0)
+    {
+        <p class="text-danger"><strong>Warning:</strong> This category contains @Model.Recipes.Count recipe@(Model.Recipes.Count == 1 ? "" : "s"). Deleting it will also permanently delete those recipes and their sub-recipes.</p>
+    }
 </section>
 
 <div class="recipe-list">
@@ -19,9 +24,17 @@
     <p><strong>Slug:</strong> @Model.Slug</p>
 </div>
 
-<form asp-action="Delete">
+<form asp-action="Delete" method="post">
     <input type="hidden" asp-for="Id" />
+    <input type="hidden" name="returnToAdmin" value="@returnToAdmin.ToString().ToLowerInvariant()" />
     <button type="submit" class="menacingBtn">Delete</button>
 </form>
 
-<a class="back-btn" asp-action="Index">← Back to Categories</a>
+@if (returnToAdmin)
+{
+    <a class="back-btn" asp-controller="Admin" asp-action="Index">← Back to Admin panel</a>
+}
+else
+{
+    <a class="back-btn" asp-action="Index">← Back to Categories</a>
+}

@@ -32,7 +32,7 @@ export default {
                             @update:model-value="onFilterChange"
                         />
                     </div>
-                    <div class="col-12 col-md-1" v-if="canEdit">
+                    <div class="col-12 col-md-1" v-if="canCreateRecipe">
                         <div class="text-right">
                             <q-btn
                                 color="primary"
@@ -56,7 +56,7 @@ export default {
                     <q-icon name="restaurant_menu" size="64px" color="grey-5" />
                     <p class="text-body1 q-mt-md">{{ noRecipesText }}</p>
                     <q-btn
-                        v-if="canEdit"
+                        v-if="canCreateRecipe"
                         color="primary"
                         label="Add a Recipe"
                         icon="add"
@@ -115,17 +115,6 @@ export default {
                         <q-separator />
 
                         <q-card-actions align="around">
-                            <q-btn
-                                flat
-                                dense
-                                color="primary"
-                                label="Show related"
-                                icon="list"
-                                class="show-related"
-                                :loading="relatedLoading[recipe.id]"
-                                :disable="relatedLoading[recipe.id]"
-                                @click="showRelated(recipe.id)"
-                            />
                             <a :href="'/Recipe/Details/' + recipe.id" class="q-btn q-btn--flat q-btn--dense">
                                 <q-icon name="visibility" size="sm" class="q-mr-xs" />
                                 Details
@@ -151,24 +140,6 @@ export default {
                                 @click="deleteRecipe(recipe)"
                             />
                         </q-card-actions>
-
-                        <q-card-section v-if="relatedExpanded[recipe.id]" class="related-recipes q-pt-none">
-                            <p v-if="relatedLoading[recipe.id]" class="text-caption">Loading related rows...</p>
-                            <p v-else-if="relatedErrors[recipe.id]" class="text-negative" role="alert">
-                                {{ relatedErrors[recipe.id] }}
-                            </p>
-                            <template v-else>
-                                <p class="text-subtitle2">Related rows</p>
-                                <ul v-if="relatedRows[recipe.id] && relatedRows[recipe.id].length" class="q-pl-md q-mb-none">
-                                    <li v-for="subRecipe in relatedRows[recipe.id]" :key="subRecipe.id">
-                                        <strong>{{ subRecipe.name }}</strong>
-                                        <span v-if="subRecipe.ingredients"> — {{ subRecipe.ingredients }}</span>
-                                        <span v-if="subRecipe.instructions"> — {{ subRecipe.instructions }}</span>
-                                    </li>
-                                </ul>
-                                <p v-else class="text-caption">No related rows found.</p>
-                            </template>
-                        </q-card-section>
                     </div>
                 </div>
             </div>
@@ -237,7 +208,8 @@ export default {
         currentCategory: { type: String, default: '' },
         currentSort: { type: String, default: 'nameAsc' },
         currentSearch: { type: String, default: '' },
-        canEdit: { type: Boolean, default: false }
+        canEdit: { type: Boolean, default: false },
+        canCreateRecipe: { type: Boolean, default: false }
     },
     data() {
         return {
@@ -260,11 +232,7 @@ export default {
             addingRecipe: false,
             apiMessage: '',
             apiMessageError: false,
-            deletingRecipeId: null,
-            relatedExpanded: {},
-            relatedRows: {},
-            relatedErrors: {},
-            relatedLoading: {}
+            deletingRecipeId: null
         };
     },
     computed: {
@@ -339,16 +307,19 @@ export default {
         },
         async apiErrorMessage(response, action) {
             const actionLabel = action === 'add' ? 'add' : 'delete';
+            const signInMessage = action === 'add'
+                ? 'Sign in to create a recipe.'
+                : 'Sign in as an Admin to delete a recipe.';
             const fallback = `Could not ${actionLabel} the recipe (HTTP ${response.status}).`;
 
             if (response.redirected && /\/Account\/Login\b/i.test(response.url)) {
-                return `Sign in as an Admin to ${actionLabel} a recipe.`;
+                return signInMessage;
             }
             if (response.redirected && /\/Account\/AccessDenied\b/i.test(response.url)) {
                 return 'Your account does not have permission to change recipes.';
             }
             if (response.status === 401) {
-                return `Sign in as an Admin to ${actionLabel} a recipe.`;
+                return signInMessage;
             }
             if (response.status === 403) {
                 return 'Your account does not have permission to change recipes.';
@@ -458,29 +429,6 @@ export default {
                 this.apiMessageError = true;
             } finally {
                 this.deletingRecipeId = null;
-            }
-        },
-        async showRelated(recipeId) {
-            this.relatedExpanded[recipeId] = true;
-            this.relatedErrors[recipeId] = '';
-            this.relatedLoading[recipeId] = true;
-
-            try {
-                const response = await fetch(`/api/recipes/${recipeId}`, {
-                    headers: { Accept: 'application/json' }
-                });
-
-                if (response.status !== 200) {
-                    this.relatedErrors[recipeId] = `Could not load related rows (HTTP ${response.status}).`;
-                    return;
-                }
-
-                const recipe = await response.json();
-                this.relatedRows[recipeId] = Array.isArray(recipe.subRecipes) ? recipe.subRecipes : [];
-            } catch (error) {
-                this.relatedErrors[recipeId] = 'Could not load related rows. Please try again.';
-            } finally {
-                this.relatedLoading[recipeId] = false;
             }
         },
         onFilterChange() {

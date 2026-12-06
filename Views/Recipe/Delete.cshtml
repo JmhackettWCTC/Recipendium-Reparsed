@@ -3,6 +3,7 @@
 
 @{
     ViewData["Title"] = "Delete Recipe";
+    var returnToAdmin = ViewData["ReturnToAdmin"] is true;
 }
 
 @* Page Header *@
@@ -26,14 +27,23 @@
 </div>
 
 @* Delete Confirmation Form *@
-<form asp-action="Delete" id="delete-recipe-form" data-recipe-id="@Model.Id">
+<form asp-action="Delete" method="post" id="delete-recipe-form" data-recipe-id="@Model.Id"
+      data-return-url="@(returnToAdmin ? Url.Action("Index", "Admin") : Url.Action("Index", "Recipe"))">
     <input type="hidden" asp-for="Id" />
+    <input type="hidden" name="returnToAdmin" value="@returnToAdmin.ToString().ToLowerInvariant()" />
     <button type="submit" class="menacingBtn">Delete</button>
 </form>
 <p id="delete-error" class="text-danger" role="alert" hidden></p>
 
 @* Navigation Back Button *@
-<a class="back-btn" asp-action="Index">← Back to Recipes</a>
+@if (returnToAdmin)
+{
+    <a class="back-btn" asp-controller="Admin" asp-action="Index">← Back to Admin panel</a>
+}
+else
+{
+    <a class="back-btn" asp-action="Index">← Back to Recipes</a>
+}
 
 @section Scripts {
     <script>
@@ -54,7 +64,7 @@
                 });
 
                 if (response.status === 204) {
-                    window.location.href = '/Recipe/Index';
+                    window.location.href = deleteForm.dataset.returnUrl;
                     return;
                 }
 

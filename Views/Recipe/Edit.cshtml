@@ -34,9 +34,9 @@
 <form asp-action="Edit" enctype="multipart/form-data">
     <div id="app">
         <recipe-form
-            recipe-json='@Html.Raw(recipeJson)'
-            categories-json='@Html.Raw(categoriesJson)'
-            is-create="false"
+            :recipe-json='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(recipeJson))'
+            :categories-json='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(categoriesJson))'
+            :is-create="false"
             submit-label="Save Changes"
             submit-icon="save"
         ></recipe-form>
