@@ -204,12 +204,14 @@ public class CategoryController : Controller
     {
         try
         {
-            var existing = _context.Categories.FirstOrDefault(c => c.Id == category.Id);
+            var existing = await _context.Categories.FirstOrDefaultAsync(c => c.Id == category.Id);
             if (existing == null)
             {
                 return NotFound();
             }
 
+            var recipes = await _context.Recipes.Where(recipe => recipe.CategoryId == existing.Id).ToListAsync();
+            _context.Recipes.RemoveRange(recipes);
             _context.Categories.Remove(existing);
             await _context.SaveChangesAsync();
             return returnToAdmin

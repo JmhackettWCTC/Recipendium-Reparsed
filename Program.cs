@@ -23,37 +23,22 @@ builder.Services.AddTransient<IClaimsTransformation, DatabaseRoleClaimsTransform
 var app = builder.Build();
 
 // Apply database migrations before using Identity or application tables.
-var migrationsApplied = false;
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
     try
     {
         await db.Database.MigrateAsync();
-        migrationsApplied = true;
     }
     catch (SqlException exception) when (exception.Number == 2714)
     {
         app.Logger.LogCritical(exception,
             "Database migrations failed because an object already exists. The database schema and migration history may be out of sync. See the database startup section in README.md before baselining or using a new database.");
+        throw;
     }
     catch (Exception exception)
     {
         app.Logger.LogCritical(exception, "Database migrations failed during application startup.");
-    }
-}
-
-// Seed Admin role and assign it to the configured email after migrations succeed.
-if (migrationsApplied)
-{
-    using var scope = app.Services.CreateScope();
-    try
-    {
-        await RoleSeeder.SeedAsync(scope.ServiceProvider, builder.Configuration);
-    }
-    catch (Exception exception)
-    {
-        app.Logger.LogCritical(exception, "Identity role seeding failed during application startup.");
         throw;
     }
 }

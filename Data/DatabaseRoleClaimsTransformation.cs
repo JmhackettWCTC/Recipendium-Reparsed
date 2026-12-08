@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Recipendium_Reparsed.Models;
 
 namespace Recipendium_Reparsed.Data;
@@ -8,10 +9,12 @@ namespace Recipendium_Reparsed.Data;
 public sealed class DatabaseRoleClaimsTransformation : IClaimsTransformation
 {
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly RecipeDbContext _dbContext;
 
-    public DatabaseRoleClaimsTransformation(UserManager<ApplicationUser> userManager)
+    public DatabaseRoleClaimsTransformation(UserManager<ApplicationUser> userManager, RecipeDbContext dbContext)
     {
         _userManager = userManager;
+        _dbContext = dbContext;
     }
 
     public async Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
@@ -21,21 +24,21 @@ public sealed class DatabaseRoleClaimsTransformation : IClaimsTransformation
             return principal;
         }
 
-        var user = await _userManager.GetUserAsync(principal);
-        if (user == null)
-        {
-            return principal;
-        }
-
-        var roles = await _userManager.GetRolesAsync(user);
         foreach (var claim in identity.FindAll(identity.RoleClaimType).ToList())
         {
             identity.RemoveClaim(claim);
         }
 
-        foreach (var role in roles)
+        var user = await _userManager.GetUserAsync(principal);
+        if (user?.SiteUserId is not long siteUserId)
         {
-            identity.AddClaim(new Claim(identity.RoleClaimType, role));
+            return principal;
+        }
+
+        var siteUser = await _dbContext.SiteUsers.SingleOrDefaultAsync(item => item.UserId == siteUserId);
+        if (string.Equals(siteUser?.Permission, "admin", StringComparison.OrdinalIgnoreCase))
+        {
+            identity.AddClaim(new Claim(identity.RoleClaimType, "Admin"));
         }
 
         return principal;

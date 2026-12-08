@@ -171,6 +171,14 @@ namespace Recipendium_Reparsed.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Permission")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long?>("SiteUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("SiteUserID");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
@@ -221,7 +229,28 @@ namespace Recipendium_Reparsed.Migrations
                         .HasDatabaseName("UserNameIndex")
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
+                    b.HasIndex("SiteUserId")
+                        .IsUnique()
+                        .HasFilter("[SiteUserID] IS NOT NULL");
+
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("Recipendium_Reparsed.Models.SiteUser", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("UserID");
+
+                    b.Property<string>("Permission")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("nvarchar(6)")
+                        .HasColumnName("Permission");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("SiteUser", (string)null);
                 });
 
             modelBuilder.Entity("Recipendium_Reparsed.Models.Category", b =>
@@ -420,6 +449,14 @@ namespace Recipendium_Reparsed.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Recipendium_Reparsed.Models.ApplicationUser", b =>
+                {
+                    b.HasOne("Recipendium_Reparsed.Models.SiteUser", null)
+                        .WithOne()
+                        .HasForeignKey("Recipendium_Reparsed.Models.ApplicationUser", "SiteUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Recipendium_Reparsed.Models.Recipe", b =>

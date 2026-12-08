@@ -7,6 +7,31 @@ export default {
             </p>
             <q-card class="filter-card q-mb-md" flat bordered>
                 <q-card-section class="row items-center q-col-gutter-md">
+                    <q-input
+                        v-model="searchQuery"
+                        name="search"
+                        type="search"
+                        label="Search recipes"
+                        placeholder="Name, ingredients, or description"
+                        outlined
+                        dense
+                        clearable
+                        class="col-12 col-md-6"
+                        @keyup.enter="applyFilters"
+                    >
+                        <template v-slot:append>
+                            <q-btn
+                                type="button"
+                                icon="search"
+                                flat
+                                round
+                                dense
+                                aria-label="Search recipes"
+                                title="Search recipes"
+                                @click="applyFilters"
+                            />
+                        </template>
+                    </q-input>
                     <div class="col-6 col-md-3">
                         <q-select
                             v-model="selectedCategory"
@@ -32,18 +57,6 @@ export default {
                             @update:model-value="onFilterChange"
                         />
                     </div>
-                    <div class="col-12 col-md-1" v-if="canCreateRecipe">
-                        <div class="text-right">
-                            <q-btn
-                                color="primary"
-                                icon="add"
-                                label="Add"
-                                unelevated
-                                dense
-                                @click="openAddRecipeDialog"
-                            />
-                        </div>
-                    </div>
                 </q-card-section>
             </q-card>
 
@@ -55,15 +68,6 @@ export default {
                 <q-card flat bordered class="text-center q-pa-xl">
                     <q-icon name="restaurant_menu" size="64px" color="grey-5" />
                     <p class="text-body1 q-mt-md">{{ noRecipesText }}</p>
-                    <q-btn
-                        v-if="canCreateRecipe"
-                        color="primary"
-                        label="Add a Recipe"
-                        icon="add"
-                        unelevated
-                        class="q-mt-md"
-                        @click="openAddRecipeDialog"
-                    />
                 </q-card>
             </div>
 
@@ -144,6 +148,16 @@ export default {
                 </div>
             </div>
         </div>
+        <q-btn
+            v-if="canCreateRecipe"
+            icon="add"
+            round
+            unelevated
+            class="add-recipe-btn"
+            aria-label="Add a recipe"
+            title="Add a recipe"
+            @click="openAddRecipeDialog"
+        />
         <dialog
             ref="addRecipeDialog"
             aria-labelledby="add-recipe-title"

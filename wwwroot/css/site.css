@@ -153,6 +153,11 @@ main > header h2 {
   color: #b64e3d;
 }
 
+button,
+.btn {
+  line-height: 1;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -705,8 +710,8 @@ img.logo {
   height: 64px;
   border-radius: 50%;
   position: fixed;
-  bottom: 2rem;
-  right: 2rem;
+  bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  right: max(1rem, env(safe-area-inset-right, 0px));
   z-index: 1000;
   font-size: 2rem;
   font-weight: 700;
@@ -718,10 +723,14 @@ img.logo {
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
   background: linear-gradient(135deg, #b64e3d 0%, #d2745b 100%);
 }
+.add-recipe-btn:focus-visible {
+  outline: 3px solid #243a30;
+  outline-offset: 3px;
+}
 @media (max-width: 768px) {
   .add-recipe-btn {
-    bottom: 1.5rem;
-    right: 1.5rem;
+    bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+    right: max(1rem, env(safe-area-inset-right, 0px));
     width: 56px;
     height: 56px;
     font-size: 1.5rem;

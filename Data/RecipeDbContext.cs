@@ -27,6 +27,8 @@ namespace Recipendium_Reparsed.Data
         /// </summary>
         public DbSet<SubRecipe> SubRecipes { get; set; }
 
+        public DbSet<SiteUser> SiteUsers { get; set; }
+
         public RecipeDbContext(DbContextOptions<RecipeDbContext> options)
             : base(options)
         {
@@ -39,6 +41,23 @@ namespace Recipendium_Reparsed.Data
         {
             // base.OnModelCreating must be called first for Identity to work correctly
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<SiteUser>(entity =>
+            {
+                entity.ToTable("SiteUser");
+                entity.HasKey(user => user.UserId);
+                entity.Property(user => user.UserId).HasColumnName("UserID").ValueGeneratedNever();
+                entity.Property(user => user.Permission).HasColumnName("Permission").HasMaxLength(6);
+            });
+
+            modelBuilder.Entity<ApplicationUser>(entity =>
+            {
+                entity.Property(user => user.SiteUserId).HasColumnName("SiteUserID");
+                entity.HasOne<SiteUser>()
+                    .WithOne()
+                    .HasForeignKey<ApplicationUser>(user => user.SiteUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
 
             modelBuilder.Entity<Recipe>(entity =>
             {
