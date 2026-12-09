@@ -65,18 +65,13 @@ public class RecipesApiController : ControllerBase
 
     /// <summary>
     /// Creates a new recipe from the request body.
-    /// Requires a signed-in non-admin user.
+    /// Requires a signed-in user.
     /// POST: /api/recipes
     /// </summary>
     [HttpPost]
     [Authorize]
     public async Task<ActionResult<RecipeDto>> Post([FromBody] CreateRecipeDto dto)
     {
-        if (User.IsInRole("Admin"))
-        {
-            return Forbid();
-        }
-
         if (!ModelState.IsValid)
         {
             return BadRequest(ModelState);

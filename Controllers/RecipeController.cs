@@ -121,11 +121,6 @@ public class RecipeController : Controller
     [HttpGet]
     public IActionResult Create()
     {
-        if (User.IsInRole("Admin"))
-        {
-            return Forbid();
-        }
-
         ViewData["Categories"] = _context.Categories.ToList();
         return View();
     }
@@ -154,11 +149,6 @@ public class RecipeController : Controller
     [HttpPost]
     public IActionResult Create(Recipe recipe)
     {
-        if (User.IsInRole("Admin"))
-        {
-            return Forbid();
-        }
-
         if (!ModelState.IsValid)
         {
             ViewData["Categories"] = _context.Categories.ToList();
